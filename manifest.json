@@ -1,0 +1,13 @@
+{
+  "background_color": "#10101a",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "TankAI",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "TankAI",
+  "start_url": "/",
+  "theme_color": "#e94560",
+  "id": "tankai-app",
+  "description": "ИИ-помощник Tank Ai"
+}
