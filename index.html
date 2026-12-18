@@ -1,45 +1,182 @@
-<script>
-    document.getElementById('userInput').addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') sendMessage();
-    });
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tank AI</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .chat {
+            width: 100%;
+            max-width: 500px;
+            background: #16213e;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        h1 {
+            text-align: center;
+            color: #e94560;
+        }
+        #messages {
+            height: 380px;
+            overflow-y: auto;
+            border: 1px solid #0f3460;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background: #0f3460;
+        }
+        .user { color: #4ecca3; text-align: right; margin: 5px 0; }
+        .ai { color: #fff; text-align: left; margin: 5px 0; }
+        .thinking { color: #aaa; font-style: italic; }
+        .controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            background: #eee;
+        }
+        button {
+            padding: 10px;
+            background: #e94560;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover { background: #c73e54; }
+        .photo-btn {
+            background: #0f3460;
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        #preview {
+            max-width: 100%;
+            max-height: 100px;
+            margin-top: 5px;
+            display: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat">
+        <h1>Tank AI</h1>
+        <div id="messages"></div>
+        <div class="controls">
+            <label class="photo-btn" for="fileInput">📷</label>
+            <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="previewImage(event)">
+            <input type="text" id="userInput" placeholder="Напиши сообщение...">
+            <button onclick="sendMessage()">Отправить</button>
+        </div>
+        <img id="preview" alt="preview">
+    </div>
+    <script>
+        const API_KEY = "sk_EhgHf6898NQ7u1keJ3inUfCGH6qV8v3D";
+        let currentImageBase64 = null;
 
-    async function sendMessage() {
-        const input = document.getElementById('userInput');
-        const message = input.value.trim();
-        if (!message) return;
+        document.getElementById('userInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') sendMessage();
+        });
 
-        const messagesDiv = document.getElementById('messages');
-        messagesDiv.innerHTML += `<div class="user">Вы: ${message}</div>`;
-        input.value = '';
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
 
-        const thinkingDiv = document.createElement('div');
-        thinkingDiv.className = 'ai thinking';
-        thinkingDiv.textContent = 'ИИ думает...';
-        messagesDiv.appendChild(thinkingDiv);
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentImageBase64 = e.target.result;
+                const preview = document.getElementById('preview');
+                preview.src = currentImageBase64;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
 
-        let answer = null;
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message && !currentImageBase64) return;
 
-        try {
-            const url = `https://text.pollinations.ai/${encodeURIComponent(message)}?model=openai-fast`;
-            const response = await fetch(url);
-            if (response.ok) {
-                const text = await response.text();
-                if (text && text.trim().length > 0) {
-                    answer = text.trim();
-                }
+            const messagesDiv = document.getElementById('messages');
+            let userHtml = `<div class="user">Вы: ${message || '(фото)'}`;
+            if (currentImageBase64) {
+                userHtml += `<br><img src="${currentImageBase64}" style="max-width:150px; border-radius:5px;">`;
             }
-        } catch (e) {
-            // ошибка
-        }
+            userHtml += `</div>`;
+            messagesDiv.innerHTML += userHtml;
 
-        messagesDiv.removeChild(thinkingDiv);
+            input.value = '';
 
-        if (answer) {
-            messagesDiv.innerHTML += `<div class="ai">ИИ: ${answer}</div>`;
-        } else {
-            messagesDiv.innerHTML += `<div class="ai">Ошибка: не удалось получить ответ. Попробуй ещё раз.</div>`;
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.className = 'ai thinking';
+            thinkingDiv.textContent = 'ИИ думает...';
+            messagesDiv.appendChild(thinkingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+            let answer = null;
+
+            try {
+                let content;
+                if (currentImageBase64) {
+                    content = [
+                        { type: "text", text: message || "Что на этом фото?" },
+                        { type: "image_url", image_url: { url: currentImageBase64 } }
+                    ];
+                } else {
+                    content = message;
+                }
+
+                const response = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: "openai",
+                        messages: [{ role: "user", content: content }]
+                    })
+                });
+                const data = await response.json();
+
+                if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
+                    answer = data.choices[0].message.content;
+                }
+            } catch (e) {
+                // ошибка
+            }
+
+            messagesDiv.removeChild(thinkingDiv);
+            currentImageBase64 = null;
+            document.getElementById('preview').style.display = 'none';
+            document.getElementById('fileInput').value = '';
+
+            if (answer) {
+                messagesDiv.innerHTML += `<div class="ai">ИИ: ${answer}</div>`;
+            } else {
+                messagesDiv.innerHTML += `<div class="ai">Ошибка: не удалось получить ответ. Попробуй ещё раз.</div>`;
+            }
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-    }
-</script>
+    </script>
+</body>
+</html>
