@@ -1,13 +1,21 @@
 {
-  "background_color": "#10101a",
-  "dir": "ltr",
+  "name": "Tank AI",
+  "short_name": "Tank AI",
+  "description": "ИИ-помощник Tank AI",
+  "start_url": "/TankAi-Site/",
   "display": "standalone",
-  "name": "TankAI",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "TankAI",
-  "start_url": "/",
+  "background_color": "#1a1a2e",
   "theme_color": "#e94560",
-  "id": "tankai-app",
-  "description": "ИИ-помощник Tank Ai"
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
