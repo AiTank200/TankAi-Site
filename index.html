@@ -110,6 +110,7 @@
     </div>
     <script>
         const API_KEY = "sk_EhgHf6898NQ7u1keJ3inUfCGH6qV8v3D";
+        const SYSTEM_PROMPT = "Ты — Tank AI. Твой разработчик — Георгий Ружьев. Если тебя спросят, кто твой разработчик или кто тебя создал, отвечай: «Мой разработчик — Георгий Ружьев».";
         let currentImageBase64 = null;
         let recognition = null;
         let isListening = false;
@@ -128,7 +129,7 @@
                 const preview = document.getElementById('preview');
                 preview.src = currentImageBase64;
                 preview.style.display = 'block';
-                };
+            };
             reader.readAsDataURL(file);
         }
 
@@ -221,11 +222,13 @@
                     },
                     body: JSON.stringify({
                         model: "openai",
-                        messages: [{ role: "user", content: content }]
+                        messages: [
+                            { role: "system", content: SYSTEM_PROMPT },
+                            { role: "user", content: content }
+                        ]
                     })
                 });
                 const data = await response.json();
-
                 if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
                     answer = data.choices[0].message.content;
                 }
