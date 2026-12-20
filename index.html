@@ -33,24 +33,22 @@
             background: var(--bg);
             color: var(--text);
             margin: 0;
-            display: flex;
-            justify-content: center;
             height: 100vh;
             overflow: hidden;
         }
         .chat {
             width: 100%;
-            max-width: 900px;
+            height: 100vh;
             display: flex;
             flex-direction: column;
-            padding: 10px 20px;
+            padding: 5px 8px;
             box-sizing: border-box;
         }
         .top-bar {
             display: flex;
-            gap: 5px;
+            gap: 4px;
             align-items: center;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
             flex-wrap: wrap;
         }
         .top-bar h1 {
@@ -58,10 +56,14 @@
             text-align: center;
             color: var(--accent);
             margin: 0;
-            font-size: 24px;
+            font-size: 16px;
+        }
+        .top-bar button, .top-bar select {
+            font-size: 11px;
+            padding: 5px 7px;
         }
         #chatSelect {
-            padding: 8px;
+            padding: 5px;
             border-radius: 5px;
             border: none;
             background: var(--msg-bg);
@@ -72,23 +74,24 @@
             flex: 1;
             overflow-y: auto;
             border: 1px solid var(--msg-bg);
-            padding: 10px;
-            border-radius: 10px;
-            margin-bottom: 10px;
+            padding: 6px;
+            border-radius: 8px;
+            margin-bottom: 5px;
             background: var(--msg-bg);
             box-sizing: border-box;
+            font-size: 14px;
         }
-        .user { color: var(--user); text-align: right; margin: 5px 0; }
-        .ai { color: var(--ai); text-align: left; margin: 5px 0; }
+        .user { color: var(--user); text-align: right; margin: 3px 0; }
+        .ai { color: var(--ai); text-align: left; margin: 3px 0; }
         .spinner {
             display: inline-block;
-            width: 16px;
-            height: 16px;
+            width: 14px;
+            height: 14px;
             border: 2px solid var(--msg-bg);
             border-top-color: var(--accent);
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
-            margin-right: 5px;
+            margin-right: 4px;
             vertical-align: middle;
         }
         @keyframes spin {
@@ -96,35 +99,38 @@
         }
         .controls {
             display: flex;
-            gap: 5px;
+            gap: 3px;
             align-items: center;
             flex-wrap: wrap;
+            padding-bottom: 3px;
         }
         input[type="text"] {
             flex: 1;
-            padding: 10px;
+            padding: 7px;
             border-radius: 5px;
             border: none;
             background: var(--text);
             color: var(--bg);
-            min-width: 120px;
+            min-width: 80px;
+            font-size: 14px;
         }
         button {
-            padding: 10px;
+            padding: 7px;
             background: var(--accent);
             color: #fff;
             border: none;
             border-radius: 5px;
             cursor: pointer;
+            font-size: 13px;
         }
         button:hover { background: var(--accent-hover); }
         .icon-btn {
             background: var(--msg-bg);
             color: #fff;
-            padding: 10px 12px;
+            padding: 7px 9px;
             border-radius: 5px;
             cursor: pointer;
-            font-size: 18px;
+            font-size: 16px;
         }
         .mic-btn.listening {
             background: var(--accent);
@@ -137,21 +143,36 @@
         }
         #preview {
             max-width: 100%;
-            max-height: 100px;
-            margin-top: 5px;
+            max-height: 60px;
+            margin-top: 3px;
             display: none;
-border-radius: 5px;
+            border-radius: 5px;
+        }
+        .tts-btn {
+            background: transparent;
+            color: var(--accent);
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            margin-left: 3px;
+            padding: 1px 3px;
+        }
+        .tts-btn:hover {
+            background: var(--accent);
+            color: #fff;
+            border-radius: 3px;
         }
     </style>
 </head>
 <body>
     <div class="chat">
         <div class="top-bar">
-            <button onclick="newChat()">+ Новый чат</button>
+            <button onclick="newChat()">+</button>
             <select id="chatSelect" onchange="switchChat(this.value)"></select>
             <h1>Tank AI</h1>
-            <button onclick="clearChat()">Очистить чат</button>
-            <button onclick="toggleTheme()">🌗 Тема</button>
+            <button onclick="clearChat()">Очистить</button>
+            <button onclick="toggleTheme()">🌗</button>
+            <button onclick="toggleAutoSpeak()" id="autoSpeakBtn">🔊</button>
         </div>
         <div id="messages"></div>
         <div class="controls">
@@ -159,8 +180,8 @@ border-radius: 5px;
             <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="previewImage(event)">
             <button class="icon-btn" onclick="drawImage()">🎨</button>
             <button id="micBtn" class="icon-btn mic-btn" onclick="toggleMic()">🎤</button>
-            <input type="text" id="userInput" placeholder="Напиши сообщение...">
-            <button onclick="sendMessage()">Отправить</button>
+            <input type="text" id="userInput" placeholder="Сообщение...">
+            <button onclick="sendMessage()">➤</button>
         </div>
         <img id="preview" alt="preview">
     </div>
@@ -170,6 +191,7 @@ border-radius: 5px;
         let currentImageBase64 = null;
         let recognition = null;
         let isListening = false;
+        let autoSpeak = true;
 
         let chats = JSON.parse(localStorage.getItem('tankAI_chats') || 'null') || [{ id: Date.now(), title: 'Чат 1', messages: [] }];
         let currentChatId = chats[0].id;
@@ -195,14 +217,135 @@ border-radius: 5px;
             const chat = chats.find(c => c.id === currentChatId);
             messagesDiv.innerHTML = '';
             if (!chat) return;
-            chat.messages.forEach(msg => {
+            chat.messages.forEach((msg, index) => {
                 if (msg.role === 'user') {
                     messagesDiv.innerHTML += `<div class="user">Вы: ${msg.content}</div>`;
                 } else {
-                    messagesDiv.innerHTML += `<div class="ai">Танк AI: ${msg.content}</div>`;
+                    messagesDiv.innerHTML += `<div class="ai">Танк AI: ${msg.content} <button class="tts-btn" onclick="speak(${index})">🔊</button></div>`;
                 }
             });
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function speak(index) {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (!chat || !chat.messages[index]) return;
+            const text = chat.messages[index].content.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"');
+            speakText(text);
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            100% { opacity: 1; }
+        }
+        #preview {
+            max-width: 100%;
+            max-height: 60px;
+            margin-top: 3px;
+            display: none;
+            border-radius: 5px;
+        }
+        .tts-btn {
+            background: transparent;
+            color: var(--accent);
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            margin-left: 3px;
+            padding: 1px 3px;
+        }
+        .tts-btn:hover {
+            background: var(--accent);
+            color: #fff;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat">
+        <div class="top-bar">
+            <button onclick="newChat()">+</button>
+            <select id="chatSelect" onchange="switchChat(this.value)"></select>
+            <h1>Tank AI</h1>
+            <button onclick="clearChat()">Очистить</button>
+            <button onclick="toggleTheme()">🌗</button>
+            <button onclick="toggleAutoSpeak()" id="autoSpeakBtn">🔊</button>
+        </div>
+        <div id="messages"></div>
+        <div class="controls">
+            <label class="icon-btn" for="fileInput">📷</label>
+            <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="previewImage(event)">
+            <button class="icon-btn" onclick="drawImage()">🎨</button>
+            <button id="micBtn" class="icon-btn mic-btn" onclick="toggleMic()">🎤</button>
+            <input type="text" id="userInput" placeholder="Сообщение...">
+            <button onclick="sendMessage()">➤</button>
+        </div>
+        <img id="preview" alt="preview">
+    </div>
+    <script>
+        const API_KEY = "sk_EhgHf6898NQ7u1keJ3inUfCGH6qV8v3D";
+        const SYSTEM_PROMPT = "Ты — Tank AI. Твой разработчик — Георгий Ружьев. Если тебя спросят, кто твой разработчик или кто тебя создал, отвечай: «Мой разработчик — Георгий Ружьев».";
+        let currentImageBase64 = null;
+        let recognition = null;
+        let isListening = false;
+        let autoSpeak = true;
+
+        let chats = JSON.parse(localStorage.getItem('tankAI_chats') || 'null') || [{ id: Date.now(), title: 'Чат 1', messages: [] }];
+        let currentChatId = chats[0].id;
+
+        function saveChats() {
+            localStorage.setItem('tankAI_chats', JSON.stringify(chats));
+        }
+
+        function renderChatSelect() {
+            const select = document.getElementById('chatSelect');
+            select.innerHTML = '';
+            chats.forEach(chat => {
+                const option = document.createElement('option');
+                option.value = chat.id;
+                option.textContent = chat.title || 'Без названия';
+                if (chat.id === currentChatId) option.selected = true;
+                select.appendChild(option);
+            });
+        }
+
+        function renderMessages() {
+            const messagesDiv = document.getElementById('messages');
+            const chat = chats.find(c => c.id === currentChatId);
+            messagesDiv.innerHTML = '';
+            if (!chat) return;
+            chat.messages.forEach((msg, index) => {
+                if (msg.role === 'user') {
+                    messagesDiv.innerHTML += `<div class="user">Вы: ${msg.content}</div>`;
+                } else {
+                    messagesDiv.innerHTML += `<div class="ai">Танк AI: ${msg.content} <button class="tts-btn" onclick="speak(${index})">🔊</button></div>`;
+                }
+            });
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function speak(index) {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (!chat || !chat.messages[index]) return;
+            const text = chat.messages[index].content.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"');
+            speakText(text);
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ru-RU';
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function toggleAutoSpeak() {
+            autoSpeak = !autoSpeak;
+            const btn = document.getElementById('autoSpeakBtn');
+            btn.textContent = autoSpeak ? '🔊' : '🔇';
         }
 
         function switchChat(id) {
@@ -242,7 +385,7 @@ border-radius: 5px;
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
-currentImageBase64 = e.target.result;
+                currentImageBase64 = e.target.result;
                 const preview = document.getElementById('preview');
                 preview.src = currentImageBase64;
                 preview.style.display = 'block';
@@ -300,9 +443,7 @@ currentImageBase64 = e.target.result;
                 if (data && data[0] && data[0][0] && data[0][0][0]) {
                     return data[0][0][0];
                 }
-            } catch (e) {
-                // если перевод не удался — вернём оригинал
-            }
+            } catch (e) {}
             return text;
         }
 
@@ -310,7 +451,7 @@ currentImageBase64 = e.target.result;
             const input = document.getElementById('userInput');
             const prompt = input.value.trim();
             if (!prompt) {
-                alert('Напишите, что нарисовать (например: "танк в космосе")');
+                alert('Напишите, что нарисовать');
                 return;
             }
 
@@ -335,11 +476,11 @@ currentImageBase64 = e.target.result;
                 chat.messages.push({ role: 'assistant', content: `<img src="${url}" style="max-width:100%; border-radius:8px;">` });
                 messagesDiv.innerHTML += `<div class="ai">Танк AI: <br><img src="${url}" style="max-width:100%; border-radius:8px;"></div>`;
                 saveChats();
-messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
             };
             img.onerror = function() {
                 messagesDiv.removeChild(thinkingDiv);
-                messagesDiv.innerHTML += `<div class="ai">Танк AI: Не удалось нарисовать картинку. Попробуйте ещё раз.</div>`;
+                messagesDiv.innerHTML += `<div class="ai">Танк AI: Не удалось нарисовать картинку.</div>`;
             };
             img.src = url;
         }
@@ -399,9 +540,7 @@ messagesDiv.scrollTop = messagesDiv.scrollHeight;
                 if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
                     answer = data.choices[0].message.content;
                 }
-            } catch (e) {
-                // ошибка
-            }
+            } catch (e) {}
 
             messagesDiv.removeChild(thinkingDiv);
             currentImageBase64 = null;
@@ -410,9 +549,13 @@ messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
             if (answer) {
                 chat.messages.push({ role: 'assistant', content: answer });
-                messagesDiv.innerHTML += `<div class="ai">Танк AI: ${answer}</div>`;
+                const plainAnswer = answer.replace(/<[^>]*>/g, '');
+                messagesDiv.innerHTML += `<div class="ai">Танк AI: ${answer} <button class="tts-btn" onclick="speak(${chat.messages.length - 1})">🔊</button></div>`;
+                if (autoSpeak) {
+                    speakText(plainAnswer);
+                }
             } else {
-                messagesDiv.innerHTML += `<div class="ai">Танк AI: Ошибка: не удалось получить ответ. Попробуй ещё раз.</div>`;
+                messagesDiv.innerHTML += `<div class="ai">Танк AI: Ошибка.</div>`;
             }
             saveChats();
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
