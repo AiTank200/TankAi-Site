@@ -29,7 +29,7 @@
             color: #e94560;
         }
         #messages {
-            height: 380px;
+            height: 360px;
             overflow-y: auto;
             border: 1px solid #0f3460;
             padding: 10px;
@@ -44,6 +44,7 @@
             display: flex;
             gap: 5px;
             align-items: center;
+            flex-wrap: wrap;
         }
         input[type="text"] {
             flex: 1;
@@ -51,6 +52,7 @@
             border-radius: 5px;
             border: none;
             background: #eee;
+            min-width: 120px;
         }
         button {
             padding: 10px;
@@ -61,15 +63,7 @@
             cursor: pointer;
         }
         button:hover { background: #c73e54; }
-        .photo-btn {
-            background: #0f3460;
-            color: #fff;
-            padding: 10px 12px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 18px;
-        }
-        .mic-btn {
+        .icon-btn {
             background: #0f3460;
             color: #fff;
             padding: 10px 12px;
@@ -100,9 +94,10 @@
         <h1>Tank AI</h1>
         <div id="messages"></div>
         <div class="controls">
-            <label class="photo-btn" for="fileInput">📷</label>
+            <label class="icon-btn" for="fileInput">📷</label>
             <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="previewImage(event)">
-            <button id="micBtn" class="mic-btn" onclick="toggleMic()">🎤</button>
+            <button class="icon-btn" onclick="drawImage()">🎨</button>
+            <button id="micBtn" class="icon-btn mic-btn" onclick="toggleMic()">🎤</button>
             <input type="text" id="userInput" placeholder="Напиши сообщение...">
             <button onclick="sendMessage()">Отправить</button>
         </div>
@@ -126,7 +121,7 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 currentImageBase64 = e.target.result;
-                const preview = document.getElementById('preview');
+const preview = document.getElementById('preview');
                 preview.src = currentImageBase64;
                 preview.style.display = 'block';
             };
@@ -165,7 +160,6 @@
             };
 
             recognition.onerror = function(event) {
-                console.error('Ошибка распознавания:', event.error);
                 isListening = false;
                 micBtn.classList.remove('listening');
                 micBtn.textContent = '🎤';
@@ -178,6 +172,39 @@
             };
 
             recognition.start();
+        }
+
+        function drawImage() {
+            const input = document.getElementById('userInput');
+            const prompt = input.value.trim();
+            if (!prompt) {
+                alert('Напишите, что нарисовать (например: "танк в космосе")');
+                return;
+            }
+
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML += `<div class="user">Вы: нарисуй ${prompt}</div>`;
+            input.value = '';
+
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.className = 'ai thinking';
+            thinkingDiv.textContent = 'Танк AI рисует...';
+            messagesDiv.appendChild(thinkingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+            const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=512&nologo=true`;
+
+            const img = new Image();
+            img.onload = function() {
+                messagesDiv.removeChild(thinkingDiv);
+                messagesDiv.innerHTML += `<div class="ai">Танк AI: <br><img src="${url}" style="max-width:100%; border-radius:8px;"></div>`;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            };
+            img.onerror = function() {
+                messagesDiv.removeChild(thinkingDiv);
+                messagesDiv.innerHTML += `<div class="ai">Танк AI: Не удалось нарисовать картинку. Попробуйте ещё раз.</div>`;
+            };
+            img.src = url;
         }
 
         async function sendMessage() {
@@ -194,10 +221,9 @@
             messagesDiv.innerHTML += userHtml;
 
             input.value = '';
-
-            const thinkingDiv = document.createElement('div');
+const thinkingDiv = document.createElement('div');
             thinkingDiv.className = 'ai thinking';
-            thinkingDiv.textContent = 'ИИ думает...';
+            thinkingDiv.textContent = 'Танк AI думает...';
             messagesDiv.appendChild(thinkingDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
@@ -229,6 +255,7 @@
                     })
                 });
                 const data = await response.json();
+
                 if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
                     answer = data.choices[0].message.content;
                 }
@@ -242,9 +269,9 @@
             document.getElementById('fileInput').value = '';
 
             if (answer) {
-                messagesDiv.innerHTML += `<div class="ai">ИИ: ${answer}</div>`;
+                messagesDiv.innerHTML += `<div class="ai">Танк AI: ${answer}</div>`;
             } else {
-                messagesDiv.innerHTML += `<div class="ai">Ошибка: не удалось получить ответ. Попробуй ещё раз.</div>`;
+                messagesDiv.innerHTML += `<div class="ai">Танк AI: Ошибка: не удалось получить ответ. Попробуй ещё раз.</div>`;
             }
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
