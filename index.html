@@ -6,40 +6,94 @@
     <title>Tank AI</title>
     <link rel="manifest" href="manifest.json">
     <style>
+        :root {
+            --bg: #1a1a2e;
+            --chat-bg: #16213e;
+            --msg-bg: #0f3460;
+            --text: #eee;
+            --user: #4ecca3;
+            --ai: #fff;
+            --accent: #e94560;
+            --accent-hover: #c73e54;
+            --thinking: #aaa;
+        }
+        body.light {
+            --bg: #f5f5f5;
+            --chat-bg: #ffffff;
+            --msg-bg: #e8e8e8;
+            --text: #222;
+            --user: #007bff;
+            --ai: #111;
+            --accent: #e94560;
+            --accent-hover: #c73e54;
+            --thinking: #666;
+        }
         body {
             font-family: Arial, sans-serif;
-            background: #1a1a2e;
-            color: #eee;
+            background: var(--bg);
+            color: var(--text);
             margin: 0;
             display: flex;
             justify-content: center;
-            align-items: center;
             height: 100vh;
+            overflow: hidden;
         }
         .chat {
             width: 100%;
-            max-width: 500px;
-            background: #16213e;
-            border-radius: 15px;
-            padding: 20px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 20px;
+            box-sizing: border-box;
         }
-        h1 {
+        .top-bar {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .top-bar h1 {
+            flex: 1;
             text-align: center;
-            color: #e94560;
+            color: var(--accent);
+            margin: 0;
+            font-size: 24px;
+        }
+        #chatSelect {
+            padding: 8px;
+            border-radius: 5px;
+            border: none;
+            background: var(--msg-bg);
+            color: var(--text);
+            cursor: pointer;
         }
         #messages {
-            height: 360px;
+            flex: 1;
             overflow-y: auto;
-            border: 1px solid #0f3460;
+            border: 1px solid var(--msg-bg);
             padding: 10px;
             border-radius: 10px;
             margin-bottom: 10px;
-            background: #0f3460;
+            background: var(--msg-bg);
+            box-sizing: border-box;
         }
-        .user { color: #4ecca3; text-align: right; margin: 5px 0; }
-        .ai { color: #fff; text-align: left; margin: 5px 0; }
-        .thinking { color: #aaa; font-style: italic; }
+        .user { color: var(--user); text-align: right; margin: 5px 0; }
+        .ai { color: var(--ai); text-align: left; margin: 5px 0; }
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--msg-bg);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
         .controls {
             display: flex;
             gap: 5px;
@@ -51,20 +105,21 @@
             padding: 10px;
             border-radius: 5px;
             border: none;
-            background: #eee;
+            background: var(--text);
+            color: var(--bg);
             min-width: 120px;
         }
         button {
             padding: 10px;
-            background: #e94560;
+            background: var(--accent);
             color: #fff;
             border: none;
             border-radius: 5px;
             cursor: pointer;
         }
-        button:hover { background: #c73e54; }
+        button:hover { background: var(--accent-hover); }
         .icon-btn {
-            background: #0f3460;
+            background: var(--msg-bg);
             color: #fff;
             padding: 10px 12px;
             border-radius: 5px;
@@ -72,7 +127,7 @@
             font-size: 18px;
         }
         .mic-btn.listening {
-            background: #e94560;
+            background: var(--accent);
             animation: pulse 1s infinite;
         }
         @keyframes pulse {
@@ -85,13 +140,19 @@
             max-height: 100px;
             margin-top: 5px;
             display: none;
-            border-radius: 5px;
+border-radius: 5px;
         }
     </style>
 </head>
 <body>
     <div class="chat">
-        <h1>Tank AI</h1>
+        <div class="top-bar">
+            <button onclick="newChat()">+ Новый чат</button>
+            <select id="chatSelect" onchange="switchChat(this.value)"></select>
+            <h1>Tank AI</h1>
+            <button onclick="clearChat()">Очистить чат</button>
+            <button onclick="toggleTheme()">🌗 Тема</button>
+        </div>
         <div id="messages"></div>
         <div class="controls">
             <label class="icon-btn" for="fileInput">📷</label>
@@ -110,6 +171,68 @@
         let recognition = null;
         let isListening = false;
 
+        let chats = JSON.parse(localStorage.getItem('tankAI_chats') || 'null') || [{ id: Date.now(), title: 'Чат 1', messages: [] }];
+        let currentChatId = chats[0].id;
+
+        function saveChats() {
+            localStorage.setItem('tankAI_chats', JSON.stringify(chats));
+        }
+
+        function renderChatSelect() {
+            const select = document.getElementById('chatSelect');
+            select.innerHTML = '';
+            chats.forEach(chat => {
+                const option = document.createElement('option');
+                option.value = chat.id;
+                option.textContent = chat.title || 'Без названия';
+                if (chat.id === currentChatId) option.selected = true;
+                select.appendChild(option);
+            });
+        }
+
+        function renderMessages() {
+            const messagesDiv = document.getElementById('messages');
+            const chat = chats.find(c => c.id === currentChatId);
+            messagesDiv.innerHTML = '';
+            if (!chat) return;
+            chat.messages.forEach(msg => {
+                if (msg.role === 'user') {
+                    messagesDiv.innerHTML += `<div class="user">Вы: ${msg.content}</div>`;
+                } else {
+                    messagesDiv.innerHTML += `<div class="ai">Танк AI: ${msg.content}</div>`;
+                }
+            });
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function switchChat(id) {
+            currentChatId = Number(id);
+            renderChatSelect();
+            renderMessages();
+        }
+
+        function newChat() {
+            const newId = Date.now();
+            chats.unshift({ id: newId, title: 'Чат ' + (chats.length + 1), messages: [] });
+            currentChatId = newId;
+            saveChats();
+            renderChatSelect();
+            renderMessages();
+        }
+
+        function clearChat() {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (chat) {
+                chat.messages = [];
+                saveChats();
+                renderMessages();
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light');
+        }
+
         document.getElementById('userInput').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') sendMessage();
         });
@@ -117,11 +240,10 @@
         function previewImage(event) {
             const file = event.target.files[0];
             if (!file) return;
-
             const reader = new FileReader();
             reader.onload = function(e) {
-                currentImageBase64 = e.target.result;
-const preview = document.getElementById('preview');
+currentImageBase64 = e.target.result;
+                const preview = document.getElementById('preview');
                 preview.src = currentImageBase64;
                 preview.style.display = 'block';
             };
@@ -130,17 +252,14 @@ const preview = document.getElementById('preview');
 
         function toggleMic() {
             const micBtn = document.getElementById('micBtn');
-
             if (isListening) {
                 if (recognition) recognition.stop();
                 return;
             }
-
             if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
                 alert('Голосовой ввод не поддерживается в этом браузере. Используйте Chrome или Edge.');
                 return;
             }
-
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             recognition = new SpeechRecognition();
             recognition.lang = 'ru-RU';
@@ -195,32 +314,34 @@ const preview = document.getElementById('preview');
                 return;
             }
 
+            const chat = chats.find(c => c.id === currentChatId);
             const messagesDiv = document.getElementById('messages');
+            chat.messages.push({ role: 'user', content: 'нарисуй ' + prompt });
             messagesDiv.innerHTML += `<div class="user">Вы: нарисуй ${prompt}</div>`;
             input.value = '';
 
             const thinkingDiv = document.createElement('div');
-            thinkingDiv.className = 'ai thinking';
-            thinkingDiv.textContent = 'Танк AI переводит запрос...';
+            thinkingDiv.className = 'ai';
+            thinkingDiv.innerHTML = '<span class="spinner"></span> Танк AI рисует...';
             messagesDiv.appendChild(thinkingDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
             const englishPrompt = await translateToEnglish(prompt);
-            thinkingDiv.textContent = 'Танк AI рисует...';
-
             const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(englishPrompt)}?width=512&height=512&nologo=true`;
 
             const img = new Image();
             img.onload = function() {
                 messagesDiv.removeChild(thinkingDiv);
+                chat.messages.push({ role: 'assistant', content: `<img src="${url}" style="max-width:100%; border-radius:8px;">` });
                 messagesDiv.innerHTML += `<div class="ai">Танк AI: <br><img src="${url}" style="max-width:100%; border-radius:8px;"></div>`;
-                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                saveChats();
+messagesDiv.scrollTop = messagesDiv.scrollHeight;
             };
             img.onerror = function() {
                 messagesDiv.removeChild(thinkingDiv);
                 messagesDiv.innerHTML += `<div class="ai">Танк AI: Не удалось нарисовать картинку. Попробуйте ещё раз.</div>`;
             };
-img.src = url;
+            img.src = url;
         }
 
         async function sendMessage() {
@@ -228,6 +349,7 @@ img.src = url;
             const message = input.value.trim();
             if (!message && !currentImageBase64) return;
 
+            const chat = chats.find(c => c.id === currentChatId);
             const messagesDiv = document.getElementById('messages');
             let userHtml = `<div class="user">Вы: ${message || '(фото)'}`;
             if (currentImageBase64) {
@@ -236,11 +358,12 @@ img.src = url;
             userHtml += `</div>`;
             messagesDiv.innerHTML += userHtml;
 
+            chat.messages.push({ role: 'user', content: message || '(фото)' });
             input.value = '';
 
             const thinkingDiv = document.createElement('div');
-            thinkingDiv.className = 'ai thinking';
-            thinkingDiv.textContent = 'Танк AI думает...';
+            thinkingDiv.className = 'ai';
+            thinkingDiv.innerHTML = '<span class="spinner"></span> Танк AI думает...';
             messagesDiv.appendChild(thinkingDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
@@ -286,12 +409,17 @@ img.src = url;
             document.getElementById('fileInput').value = '';
 
             if (answer) {
+                chat.messages.push({ role: 'assistant', content: answer });
                 messagesDiv.innerHTML += `<div class="ai">Танк AI: ${answer}</div>`;
             } else {
                 messagesDiv.innerHTML += `<div class="ai">Танк AI: Ошибка: не удалось получить ответ. Попробуй ещё раз.</div>`;
             }
+            saveChats();
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
+
+        renderChatSelect();
+        renderMessages();
     </script>
 </body>
 </html>
