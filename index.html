@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tank AI</title>
     <link rel="manifest" href="manifest.json">
     <style>
@@ -29,18 +29,20 @@
             --thinking: #666;
         }
         * { box-sizing: border-box; }
-        body {
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
             font-family: Arial, sans-serif;
             background: var(--bg);
             color: var(--text);
-            margin: 0;
-            height: 100vh;
-            overflow: hidden;
         }
         .chat {
             width: 100%;
             max-width: 900px;
             height: 100vh;
+            height: 100dvh; /* для мобильных браузеров */
             margin: 0 auto;
             display: flex;
             flex-direction: column;
@@ -52,6 +54,7 @@
             align-items: center;
             margin-bottom: 5px;
             flex-wrap: wrap;
+            flex-shrink: 0;
         }
         .top-bar h1 {
             flex: 1;
@@ -59,7 +62,7 @@
             color: var(--accent);
             margin: 0;
             font-size: 16px;
-            min-width: 80px;
+            min-width: 60px;
         }
         .top-bar button, .top-bar select {
             font-size: 11px;
@@ -72,7 +75,7 @@
             background: var(--msg-bg);
             color: var(--text);
             cursor: pointer;
-            max-width: 120px;
+            max-width: 110px;
         }
         #messages {
             flex: 1;
@@ -83,6 +86,7 @@
             margin-bottom: 5px;
             background: var(--msg-bg);
             font-size: 14px;
+            min-height: 0; /* важно для flex на мобильных */
         }
         .user { color: var(--user); text-align: right; margin: 3px 0; }
         .ai { color: var(--ai); text-align: left; margin: 3px 0; }
@@ -103,7 +107,8 @@
             gap: 3px;
             align-items: center;
             flex-wrap: wrap;
-            padding-bottom: 3px;
+            padding-bottom: 5px;
+            flex-shrink: 0;
         }
         input[type="text"] {
             flex: 1;
@@ -112,7 +117,7 @@
             border: none;
             background: var(--text);
             color: var(--bg);
-            min-width: 80px;
+            min-width: 60px;
             font-size: 14px;
         }
         button {
@@ -123,6 +128,7 @@
             border-radius: 5px;
             cursor: pointer;
             font-size: 13px;
+            flex-shrink: 0;
         }
         button:hover { background: var(--accent-hover); }
         .icon-btn {
@@ -148,6 +154,7 @@
             margin-top: 3px;
             display: none;
             border-radius: 5px;
+            flex-shrink: 0;
         }
         .tts-btn {
             background: transparent;
@@ -163,7 +170,6 @@
             color: #fff;
             border-radius: 3px;
         }
-        /* Для ноутбуков — панель по центру, не растянута */
         @media (min-width: 768px) {
             .top-bar {
                 justify-content: center;
@@ -233,14 +239,13 @@
                     messagesDiv.innerHTML += `<div class="user">Вы: ${msg.content}</div>`;
                 } else {
                     messagesDiv.innerHTML += `<div class="ai">Танк AI: ${msg.content} <button class="tts-btn" onclick="speak(${index})">🔊</button></div>`;
-                }
+                    }
             });
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
         function speak(index) {
             const chat = chats.find(c => c.id === currentChatId);
-
             if (!chat || !chat.messages[index]) return;
             const text = chat.messages[index].content.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"');
             speakText(text);
