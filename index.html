@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tank AI</title>
     <link rel="manifest" href="manifest.json">
     <style>
@@ -32,8 +32,7 @@
         html, body {
             margin: 0;
             padding: 0;
-            height: 100%;
-            overflow: hidden;
+            min-height: 100%;
             font-family: Arial, sans-serif;
             background: var(--bg);
             color: var(--text);
@@ -41,103 +40,108 @@
         .chat {
             width: 100%;
             max-width: 900px;
-            height: 100vh;
-            height: 100dvh; /* для мобильных браузеров */
+            min-height: 100vh;
             margin: 0 auto;
             display: flex;
             flex-direction: column;
-            padding: 5px 8px;
+            padding: 8px 12px 100px;
         }
         .top-bar {
             display: flex;
-            gap: 4px;
+            gap: 6px;
             align-items: center;
-            margin-bottom: 5px;
+            margin-bottom: 8px;
             flex-wrap: wrap;
-            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 10;
+            padding: 5px 0;
         }
         .top-bar h1 {
             flex: 1;
             text-align: center;
             color: var(--accent);
             margin: 0;
-            font-size: 16px;
+            font-size: 18px;
             min-width: 60px;
         }
         .top-bar button, .top-bar select {
-            font-size: 11px;
-            padding: 5px 7px;
+            font-size: 12px;
+            padding: 6px 8px;
         }
         #chatSelect {
-            padding: 5px;
+            padding: 6px;
             border-radius: 5px;
             border: none;
             background: var(--msg-bg);
             color: var(--text);
             cursor: pointer;
-            max-width: 110px;
+            max-width: 140px;
         }
         #messages {
             flex: 1;
             overflow-y: auto;
             border: 1px solid var(--msg-bg);
-            padding: 6px;
-            border-radius: 8px;
-            margin-bottom: 5px;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
             background: var(--msg-bg);
-            font-size: 14px;
-            min-height: 0; /* важно для flex на мобильных */
+            font-size: 15px;
+            min-height: 300px;
+            max-height: 65vh;
         }
-        .user { color: var(--user); text-align: right; margin: 3px 0; }
-        .ai { color: var(--ai); text-align: left; margin: 3px 0; }
+        .user { color: var(--user); text-align: right; margin: 5px 0; }
+        .ai { color: var(--ai); text-align: left; margin: 5px 0; }
         .spinner {
             display: inline-block;
-            width: 14px;
-            height: 14px;
+            width: 16px;
+            height: 16px;
             border: 2px solid var(--msg-bg);
             border-top-color: var(--accent);
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
-            margin-right: 4px;
+            margin-right: 5px;
             vertical-align: middle;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
         .controls {
             display: flex;
-            gap: 3px;
+            gap: 5px;
             align-items: center;
             flex-wrap: wrap;
-            padding-bottom: 5px;
-            flex-shrink: 0;
+            position: sticky;
+            bottom: 0;
+            background: var(--bg);
+            padding: 5px 0;
         }
         input[type="text"] {
             flex: 1;
-            padding: 7px;
+            padding: 10px;
             border-radius: 5px;
             border: none;
             background: var(--text);
             color: var(--bg);
-            min-width: 60px;
-            font-size: 14px;
+            min-width: 80px;
+            font-size: 15px;
         }
         button {
-            padding: 7px;
+            padding: 10px;
             background: var(--accent);
             color: #fff;
             border: none;
             border-radius: 5px;
             cursor: pointer;
-            font-size: 13px;
-            flex-shrink: 0;
+            font-size: 14px;
         }
         button:hover { background: var(--accent-hover); }
         .icon-btn {
             background: var(--msg-bg);
             color: #fff;
-            padding: 7px 9px;
+            padding: 10px 12px;
             border-radius: 5px;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 18px;
         }
         .mic-btn.listening {
             background: var(--accent);
@@ -150,25 +154,33 @@
         }
         #preview {
             max-width: 100%;
-            max-height: 60px;
-            margin-top: 3px;
+            max-height: 80px;
+            margin-top: 5px;
             display: none;
             border-radius: 5px;
-            flex-shrink: 0;
         }
         .tts-btn {
             background: transparent;
             color: var(--accent);
             border: none;
             cursor: pointer;
-            font-size: 13px;
-            margin-left: 3px;
-            padding: 1px 3px;
+            font-size: 14px;
+            margin-left: 5px;
+            padding: 2px 5px;
         }
         .tts-btn:hover {
             background: var(--accent);
             color: #fff;
             border-radius: 3px;
+        }
+        .voice-select {
+            padding: 5px;
+            border-radius: 5px;
+            border: none;
+            background: var(--msg-bg);
+            color: var(--text);
+            font-size: 12px;
+            cursor: pointer;
         }
         @media (min-width: 768px) {
             .top-bar {
@@ -188,8 +200,11 @@
             <select id="chatSelect" onchange="switchChat(this.value)"></select>
             <h1>Tank AI</h1>
             <button onclick="clearChat()">Очистить</button>
+            <button onclick="renameChat()">✏️</button>
+            <button onclick="deleteChat()">🗑</button>
             <button onclick="toggleTheme()">🌗</button>
             <button onclick="toggleAutoSpeak()" id="autoSpeakBtn">🔊</button>
+            <select id="voiceSelect" class="voice-select" onchange="changeVoice(this.value)"></select>
         </div>
         <div id="messages"></div>
         <div class="controls">
@@ -209,12 +224,41 @@
         let recognition = null;
         let isListening = false;
         let autoSpeak = true;
+        let selectedVoice = null;
 
         let chats = JSON.parse(localStorage.getItem('tankAI_chats') || 'null') || [{ id: Date.now(), title: 'Чат 1', messages: [] }];
         let currentChatId = chats[0].id;
 
         function saveChats() {
             localStorage.setItem('tankAI_chats', JSON.stringify(chats));
+        }
+
+        function loadVoices() {
+            const select = document.getElementById('voiceSelect');
+            const voices = window.speechSynthesis.getVoices();
+            select.innerHTML = '';
+            voices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = voice.name + ' (' + voice.lang + ')';
+                select.appendChild(option);
+            });
+            const saved = localStorage.getItem('tankAI_voice');
+            if (saved && voices[saved]) {
+                select.value = saved;
+                selectedVoice = voices[saved];
+            } else if (voices.length > 0) {
+                selectedVoice = voices[0];
+                select.value = 0;
+            }
+        }
+
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+
+        function changeVoice(index) {
+            const voices = window.speechSynthesis.getVoices();
+            selectedVoice = voices[index];
+            localStorage.setItem('tankAI_voice', index);
         }
 
         function renderChatSelect() {
@@ -239,7 +283,7 @@
                     messagesDiv.innerHTML += `<div class="user">Вы: ${msg.content}</div>`;
                 } else {
                     messagesDiv.innerHTML += `<div class="ai">Танк AI: ${msg.content} <button class="tts-btn" onclick="speak(${index})">🔊</button></div>`;
-                    }
+                }
             });
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
@@ -256,6 +300,7 @@
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'ru-RU';
+            if (selectedVoice) utterance.voice = selectedVoice;
             utterance.rate = 1;
             utterance.pitch = 1;
             window.speechSynthesis.speak(utterance);
@@ -286,6 +331,31 @@
             if (chat) {
                 chat.messages = [];
                 saveChats();
+                renderMessages();
+            }
+        }
+
+        function renameChat() {
+            const chat = chats.find(c => c.id === currentChatId);
+            if (!chat) return;
+            const newTitle = prompt('Введите новое название чата:', chat.title);
+            if (newTitle && newTitle.trim()) {
+                chat.title = newTitle.trim();
+                saveChats();
+                renderChatSelect();
+            }
+        }
+
+        function deleteChat() {
+            if (chats.length <= 1) {
+                alert('Нельзя удалить последний чат.');
+                return;
+            }
+            if (confirm('Удалить этот чат?')) {
+                chats = chats.filter(c => c.id !== currentChatId);
+                currentChatId = chats[0].id;
+                saveChats();
+                renderChatSelect();
                 renderMessages();
             }
         }
@@ -387,7 +457,6 @@
 
             const englishPrompt = await translateToEnglish(prompt);
             const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(englishPrompt)}?width=512&height=512&nologo=true`;
-
             const img = new Image();
             img.onload = function() {
                 messagesDiv.removeChild(thinkingDiv);
@@ -418,6 +487,11 @@
             messagesDiv.innerHTML += userHtml;
 
             chat.messages.push({ role: 'user', content: message || '(фото)' });
+            if (chat.title.startsWith('Чат') && message) {
+                chat.title = message.slice(0, 30);
+                saveChats();
+                renderChatSelect();
+            }
             input.value = '';
 
             const thinkingDiv = document.createElement('div');
@@ -481,6 +555,7 @@
 
         renderChatSelect();
         renderMessages();
+        loadVoices();
     </script>
 </body>
 </html>
