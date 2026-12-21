@@ -137,7 +137,7 @@
         button:hover { background: var(--accent-hover); }
         .icon-btn {
             background: var(--msg-bg);
-            color: #fff;
+            color: #fff;мм
 padding: 10px 12px;
             border-radius: 5px;
             cursor: pointer;
@@ -226,12 +226,17 @@ padding: 10px 12px;
         let autoSpeak = true;
         let selectedVoice = null;
 
-        // Цензура: запрещённые слова
         const bannedWords = ['порно', 'секс', 'убить', 'наркотики', 'насилие', 'педофил', 'изнасилование', 'суицид', 'оружие', 'взрывчатка'];
 
         function isSafe(text) {
             const lowerText = text.toLowerCase();
             return !bannedWords.some(word => lowerText.includes(word));
+        }
+
+        function showMessage(text) {
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML += `<div class="ai">Танк AI: ${text}</div>`;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
         let chats = JSON.parse(localStorage.getItem('tankAI_chats') || 'null') || [{ id: Date.now(), title: 'Чат 1', messages: [] }];
@@ -242,11 +247,11 @@ padding: 10px 12px;
         }
 
         function loadVoices() {
-            const select = document.getElementById('voiceSelect');
+const select = document.getElementById('voiceSelect');
             const voices = window.speechSynthesis.getVoices();
             select.innerHTML = '';
             voices.forEach((voice, index) => {
-const option = document.createElement('option');
+                const option = document.createElement('option');
                 option.value = index;
                 option.textContent = voice.name + ' (' + voice.lang + ')';
                 select.appendChild(option);
@@ -346,12 +351,12 @@ const option = document.createElement('option');
         function renameChat() {
             const chat = chats.find(c => c.id === currentChatId);
             if (!chat) return;
-            const newTitle = prompt('Введите новое название чата:', chat.title);
+const newTitle = prompt('Введите новое название чата:', chat.title);
             if (newTitle && newTitle.trim()) {
                 chat.title = newTitle.trim();
                 saveChats();
                 renderChatSelect();
-}
+            }
         }
 
         function deleteChat() {
@@ -456,12 +461,18 @@ const option = document.createElement('option');
                 return;
             }
 
+            if (!navigator.onLine) {
+showMessage('Нет интернета. Проверьте соединение.');
+                return;
+            }
+
             const chat = chats.find(c => c.id === currentChatId);
             const messagesDiv = document.getElementById('messages');
             chat.messages.push({ role: 'user', content: 'нарисуй ' + prompt });
             messagesDiv.innerHTML += `<div class="user">Вы: нарисуй ${prompt}</div>`;
             input.value = '';
-const thinkingDiv = document.createElement('div');
+
+            const thinkingDiv = document.createElement('div');
             thinkingDiv.className = 'ai';
             thinkingDiv.innerHTML = '<span class="spinner"></span> Танк AI рисует...';
             messagesDiv.appendChild(thinkingDiv);
@@ -492,6 +503,11 @@ const thinkingDiv = document.createElement('div');
 
             if (message && !isSafe(message)) {
                 alert('Это сообщение содержит запрещённые слова. Пожалуйста, перефразируйте.');
+                return;
+            }
+
+            if (!navigator.onLine) {
+                showMessage('Нет интернета. Проверьте соединение.');
                 return;
             }
 
@@ -535,7 +551,7 @@ const thinkingDiv = document.createElement('div');
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_KEY}`
+'Authorization': `Bearer ${API_KEY}`
                     },
                     body: JSON.stringify({
                         model: "openai",
@@ -548,7 +564,7 @@ const thinkingDiv = document.createElement('div');
                 const data = await response.json();
 
                 if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
-answer = data.choices[0].message.content;
+                    answer = data.choices[0].message.content;
                 }
             } catch (e) {}
 
