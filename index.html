@@ -138,7 +138,7 @@
         .icon-btn {
             background: var(--msg-bg);
             color: #fff;
-            padding: 10px 12px;
+padding: 10px 12px;
             border-radius: 5px;
             cursor: pointer;
             font-size: 18px;
@@ -226,6 +226,14 @@
         let autoSpeak = true;
         let selectedVoice = null;
 
+        // Цензура: запрещённые слова
+        const bannedWords = ['порно', 'секс', 'убить', 'наркотики', 'насилие', 'педофил', 'изнасилование', 'суицид', 'оружие', 'взрывчатка'];
+
+        function isSafe(text) {
+            const lowerText = text.toLowerCase();
+            return !bannedWords.some(word => lowerText.includes(word));
+        }
+
         let chats = JSON.parse(localStorage.getItem('tankAI_chats') || 'null') || [{ id: Date.now(), title: 'Чат 1', messages: [] }];
         let currentChatId = chats[0].id;
 
@@ -238,7 +246,7 @@
             const voices = window.speechSynthesis.getVoices();
             select.innerHTML = '';
             voices.forEach((voice, index) => {
-                const option = document.createElement('option');
+const option = document.createElement('option');
                 option.value = index;
                 option.textContent = voice.name + ' (' + voice.lang + ')';
                 select.appendChild(option);
@@ -343,7 +351,7 @@
                 chat.title = newTitle.trim();
                 saveChats();
                 renderChatSelect();
-            }
+}
         }
 
         function deleteChat() {
@@ -443,20 +451,25 @@
                 return;
             }
 
+            if (!isSafe(prompt)) {
+                alert('Этот запрос содержит запрещённые слова. Пожалуйста, перефразируйте.');
+                return;
+            }
+
             const chat = chats.find(c => c.id === currentChatId);
             const messagesDiv = document.getElementById('messages');
             chat.messages.push({ role: 'user', content: 'нарисуй ' + prompt });
             messagesDiv.innerHTML += `<div class="user">Вы: нарисуй ${prompt}</div>`;
             input.value = '';
-
-            const thinkingDiv = document.createElement('div');
+const thinkingDiv = document.createElement('div');
             thinkingDiv.className = 'ai';
             thinkingDiv.innerHTML = '<span class="spinner"></span> Танк AI рисует...';
             messagesDiv.appendChild(thinkingDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
             const englishPrompt = await translateToEnglish(prompt);
-            const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(englishPrompt)}?width=512&height=512&nologo=true`;
+            const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(englishPrompt)}?width=512&height=512&nologo=true&safe=nsfw`;
+
             const img = new Image();
             img.onload = function() {
                 messagesDiv.removeChild(thinkingDiv);
@@ -476,6 +489,11 @@
             const input = document.getElementById('userInput');
             const message = input.value.trim();
             if (!message && !currentImageBase64) return;
+
+            if (message && !isSafe(message)) {
+                alert('Это сообщение содержит запрещённые слова. Пожалуйста, перефразируйте.');
+                return;
+            }
 
             const chat = chats.find(c => c.id === currentChatId);
             const messagesDiv = document.getElementById('messages');
@@ -530,7 +548,7 @@
                 const data = await response.json();
 
                 if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
-                    answer = data.choices[0].message.content;
+answer = data.choices[0].message.content;
                 }
             } catch (e) {}
 
